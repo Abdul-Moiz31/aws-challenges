@@ -20,6 +20,15 @@ export async function fixPasswordPolicy(iam) {
   // YOUR TURN start
   // HINT: UpdateAccountPasswordPolicyCommand({ MinimumPasswordLength, RequireSymbols, RequireNumbers,
   // HINT:   RequireUppercaseCharacters, RequireLowercaseCharacters, MaxPasswordAge, PasswordReusePrevention })
+  await iam.send(new UpdateAccountPasswordPolicyCommand({
+    MinimumPasswordLength: 14,
+    RequireSymbols: true,
+    RequireNumbers: true,
+    RequireUppercaseCharacters: true,
+    RequireLowercaseCharacters: true,
+    MaxPasswordAge: 90,
+    PasswordReusePrevention: 24,
+  }));
   // YOUR TURN end
 }
 
@@ -28,6 +37,15 @@ export async function fixBucket(s3, bucket) {
   // YOUR TURN start
   // HINT: PutPublicAccessBlockCommand with BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets all true.
   // HINT: DeleteBucketPolicyCommand({ Bucket })
+  await s3.send(new PutPublicAccessBlockCommand({
+    Bucket: bucket,
+    PublicAccessBlockConfiguration: { BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: true, RestrictPublicBuckets: true },
+  }));
+  try {
+    await s3.send(new DeleteBucketPolicyCommand({ Bucket: bucket }));
+  } catch (e) {
+    if (e.name !== 'NoSuchBucketPolicy') throw e; // already removed: running twice is fine
+  }
   // YOUR TURN end
 }
 
@@ -35,6 +53,7 @@ export async function fixBucket(s3, bucket) {
 export async function fixKey(iam, finding) {
   // YOUR TURN start
   // HINT: UpdateAccessKeyCommand({ UserName, AccessKeyId, Status: 'Inactive' }). The finding carries user and keyId.
+  await iam.send(new UpdateAccessKeyCommand({ UserName: finding.user, AccessKeyId: finding.keyId, Status: 'Inactive' }));
   // YOUR TURN end
 }
 
